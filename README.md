@@ -1,58 +1,142 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Eventrouz Backend API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Layanan backend REST API untuk platform pemesanan tiket event **Eventrouz**. Aplikasi ini menangani manajemen event, pengelolaan tiket harian (_single-day_) maupun paket multi-hari (_multi-day package_), reservasi stok saat proses _checkout_, integrasi pembayaran dengan Midtrans, hingga validasi dan _check-in_ tiket.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+-   **Manajemen Event & Tiket:** Pengelolaan data event, kategori tiket, tiket harian (_single-day_), serta paket multi-hari (_multi-day package_) lengkap dengan validasi jadwal/tanggal.
+-   **Reservasi Stok & Checkout:** Mekanisme penguncian dan pengurangan kuota tiket secara aman di dalam transaksi database untuk mencegah _overselling_.
+-   **Integrasi Pembayaran Midtrans:** Pembuatan transaksi pembayaran, pemrosesan status pembayaran (_pending_, _settlement_, _expire_, _cancel_, dll.), serta sinkronisasi status pesanan secara otomatis.
+-   **Penerbitan E-Ticket & Check-In:** Pembuatan tiket elektronik setelah pembayaran terkonfirmasi serta endpoint untuk verifikasi dan _check-in_ di lokasi acara.
+-   **Dukungan CORS & Tunneling:** Konfigurasi lintas _origin_ yang mendukung pengembangan lokal maupun akses melalui _tunnel_ (seperti Ngrok).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Tech Stack
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+-   **Framework:** Laravel (PHP)
+-   **ORM:** Eloquent ORM
+-   **Database:** MySQL (atau database relasional lain sesuai konfigurasi `.env`)
+-   **Storage:** Appwrite (atau database relasional lain sesuai konfigurasi `.env`)
+-   **Payment Gateway:** Midtrans
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Prasyarat
 
-## Agentic Development
+Sebelum memulai instalasi, pastikan lingkungan pengembangan telah memiliki:
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+-   PHP (sesuai versi minimum yang dibutuhkan proyek Laravel ini)
+-   Composer
+-   Server database relasional (misalnya MySQL via XAMPP / Herd-lite)
+-   Platform Storage
+-   Akun dan kredensial API Midtrans (Sandbox atau Production)
 
-```bash
-composer require laravel/boost --dev
+---
 
-php artisan boost:install
+## Instalasi & Menjalankan Server
+
+1. **Masuk ke direktori backend dan instal seluruh dependensi PHP:**
+
+    ```bash
+    composer install
+    ```
+
+2. **Salin template berkas lingkungan dan buat kunci aplikasi:**
+
+    ```bash
+    cp .env.example .env
+    php artisan key:generate
+    ```
+
+3. **Sesuaikan konfigurasi pada berkas `.env`:**
+   Atur koneksi database, kredensial Midtrans, dan URL frontend aplikasi:
+
+    ```env
+    APP_NAME=Eventrouz
+    APP_ENV=local
+    APP_URL=http://localhost:8000
+
+    DB_CONNECTION=mysql
+    DB_HOST=127.0.0.1
+    DB_PORT=3306
+    DB_DATABASE=eventrouz
+    DB_USERNAME=root
+    DB_PASSWORD=
+
+    MIDTRANS_SERVER_KEY=your_midtrans_server_key
+    MIDTRANS_CLIENT_KEY=your_midtrans_client_key
+    MIDTRANS_IS_PRODUCTION=false
+    MIDTRANS_IS_SANITIZED=true
+    MIDTRANS_IS_3DS=true
+
+    APPWRITE_ENDPOINT=your_appwrite_endpoint
+    APPWRITE_PROJECT_ID=your_appwrite_project_id
+    APPWRITE_API_KEY=your_appwrite_api_key
+    APPWRITE_BUCKET_ID=your_appwrite_bucket_id
+
+    ```
+
+4. **Jalankan migrasi database (serta seeder bila tersedia):**
+
+    ```bash
+    php artisan migrate
+    # php artisan db:seed
+    ```
+
+5. **Jalankan server pengembangan lokal:**
+    ```bash
+    php artisan serve
+    ```
+    Server API secara default akan berjalan di `http://localhost:8000`.
+
+---
+
+## Arsitektur & Alur Utama
+
+-   **Relasi Eloquent:** Mengelola keterkaitan antar-entitas utama seperti `Event`, `Ticket` / `TicketPackage`, `Order` / `OrderItem`, `Payment`, dan `IssuedTicket` / `User` melalui relasi _one-to-many_ dan _many-to-many_.
+-   **Alur Checkout & Reservasi Stok:**
+    1. Memvalidasi ketersediaan stok tiket serta kesesuaian pilihan tanggal (termasuk paket multi-hari).
+    2. Menyimpan data pesanan (_order_) dan melakukan reservasi stok di dalam transaksi database agar integritas data terjaga.
+    3. Menginisiasi transaksi ke Midtrans dan menyimpan referensi pembayaran.
+    4. Memperbarui status pesanan dan menerbitkan e-ticket setelah status pembayaran terkonfirmasi berhasil.
+-   **Konfigurasi CORS & Tunnel:** Berkas `config/cors.php` dikonfigurasi untuk mengizinkan permintaan dari origin frontend (termasuk URL _tunnel_ seperti Ngrok) beserta header yang diperlukan (seperti `Content-Type`, `Authorization`, dan `ngrok-skip-browser-warning`).
+
+---
+
+## 📁 Struktur Proyek
+
+```text
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/    # Controller endpoint API & webhook/callback pembayaran
+│   │   ├── Middleware/       # Middleware autentikasi, otorisasi peran, dll.
+│   │   └── Requests/         # Form Request untuk validasi input request
+│   └── Models/               # Model Eloquent & definisi relasi antar tabel
+├── config/
+│   └── cors.php              # Konfigurasi CORS (allowed_origins, allowed_headers, dll.)
+├── database/
+│   ├── factories/            # Factory untuk pembuatan data pengujian
+│   ├── migrations/           # Skema migrasi tabel event, tiket, order, pembayaran, dll.
+│   └── seeders/              # Seeder untuk data awal aplikasi
+├── routes/
+│   └── api.php               # Definisi seluruh rute REST API
+├── .env.example              # Template konfigurasi variabel lingkungan
+└── README.md                 # Dokumentasi proyek backend
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Ringkasan Endpoint API
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+> **Catatan:** Keseluruhan endpoint API dapat diakses pada halaman dokumentasi <a href='https://api-eventrouz.wasmer.app/docs/api#/'>Dokumentasi API</a>
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Metode | Endpoint                       | Deskripsi                                                       |
+| :----- | :----------------------------- | :-------------------------------------------------------------- |
+| `GET`  | `/api/v1/events`               | Mengambil daftar event beserta detail tiket/paket yang tersedia |
+| `POST` | `/api/v1/orders`               | Membuat pesanan baru dan melakukan reservasi tiket              |
+| `POST` | `/api/v1/payment/notification` | Menerima _webhook_ / notifikasi status pembayaran dari Midtrans |
+| `GET`  | `/api/v1/orders`               | Mengambil riwayat pesanan dan daftar e-ticket pengguna          |
+| `POST` | `/api/v1/tickets/check-in`     | Memvalidasi dan melakukan _check-in_ tiket pada saat acara      |
